@@ -54,12 +54,68 @@ button[aria-pressed="true"]::before {
   content: "✓ ";
 }
 
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.aktion {
+  color: #fff;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  font-weight: 600;
+  text-align: center;
+}
+
+#moderator-link-kopieren {
+  text-align: center;
+}
+
+#moderation {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #6b7280;
+  border-radius: 0.5rem;
+}
+
+#moderation[hidden] {
+  display: none;
+}
+
+#moderation > * {
+  margin: 0;
+}
+
+#moderation h2 {
+  font-size: 1.15rem;
+}
+
+input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: #f5f6f8;
+  border: 1px solid #6b7280;
+  border-radius: 0.5rem;
+}
+
+.hinweis {
+  font-size: 0.9rem;
+}
+
+input:focus-visible,
+a:focus-visible,
 button:focus-visible {
   outline: 3px solid #f59e0b;
   outline-offset: 2px;
 }
 
-#meldung {
+#meldung,
+#kopiermeldung {
   min-height: 1.4em;
   font-weight: 600;
 }

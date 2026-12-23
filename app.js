@@ -10,15 +10,20 @@ const ANTWORTEN = [
 
 // Adresse des gemeinsamen Speichers. Sie ist öffentlich und kein Geheimnis.
 const SPEICHER = location.hostname === "localhost"
-  ? "ws://localhost:8787"
-  : "wss://checkin-barometer.nuno-pais.workers.dev";
-
-document.getElementById("frage").textContent = FRAGE;
+  ? "http://localhost:8787"
+  : "https://checkin-barometer.nuno-pais.workers.dev";
 
 const liste = document.getElementById("antworten");
 const meldung = document.getElementById("meldung");
 const anzahl = document.getElementById("anzahl");
+const kopiermeldung = document.getElementById("kopiermeldung");
 
+// Der Link enthält die Umfrage, beim Moderator-Link zusätzlich das Geheimnis:
+// #umfrage=ID oder #umfrage=ID&moderator=GEHEIMNIS
+// Der Teil hinter # bleibt im Browser und wird nicht an GitHub übertragen.
+const link = new URLSearchParams(location.hash.slice(1));
+const umfrage = link.get("umfrage");
+const geheimnis = moderatorGeheimnis();
 const geraet = geraeteKennung();
 let verbindung = null;
 let lebtNoch = false;
@@ -37,12 +42,86 @@ ANTWORTEN.forEach((antwort, nummer) => {
   liste.append(knopf);
 });
 
-anzeigen();
-verbinden();
-setInterval(verbindungPruefen, 10000);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) verbindungPruefen();
+document.getElementById("frage").textContent = FRAGE;
+document.getElementById("starten").addEventListener("click", umfrageStarten);
+document.getElementById("link-kopieren").addEventListener("click", () => {
+  kopieren(umfrageLink({ umfrage }), "Link kopiert.");
 });
+document.getElementById("moderator-link-kopieren").addEventListener("click", () => {
+  kopieren(umfrageLink({ umfrage, moderator: geheimnis }), "Moderator-Link kopiert. Bitte nicht im Chat teilen.");
+});
+window.addEventListener("hashchange", () => location.reload());
+
+if (!umfrage) {
+  document.getElementById("start").hidden = false;
+} else if (!/^[0-9a-f]{20}$/.test(umfrage)) {
+  umfrageUnbekannt(); // zum Beispiel unvollständig kopierter Link
+} else {
+  document.getElementById("umfrage").hidden = false;
+  document.getElementById("teilnehmer-link").value = umfrageLink({ umfrage });
+  anzeigen();
+  verbinden();
+  setInterval(verbindungPruefen, 10000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) verbindungPruefen();
+  });
+}
+
+function umfrageLink(teile) {
+  return `${location.origin}${location.pathname}#${new URLSearchParams(teile)}`;
+}
+
+async function umfrageStarten() {
+  const knopf = document.getElementById("starten");
+  const startmeldung = document.getElementById("startmeldung");
+  knopf.disabled = true;
+  startmeldung.textContent = "Umfrage wird gestartet …";
+  try {
+    const antwort = await fetch(`${SPEICHER}/umfragen`, { method: "POST" });
+    if (!antwort.ok) throw new Error(antwort.status);
+    const neu = await antwort.json();
+    // Öffnet die neue Umfrage. Die Seite lädt dadurch neu (siehe hashchange).
+    const gemerkt = geheimnisMerken(neu.id, neu.geheimnis);
+    location.hash = new URLSearchParams(gemerkt ? { umfrage: neu.id } : { umfrage: neu.id, moderator: neu.geheimnis });
+  } catch {
+    startmeldung.textContent = "Das hat nicht geklappt. Bitte versuche es noch einmal.";
+    knopf.disabled = false;
+  }
+}
+
+// Das Geheimnis steht nur beim Öffnen des Moderator-Links in der Adresszeile.
+// Danach merkt es sich der Browser, damit es beim Bildschirmteilen nicht zu sehen ist.
+function moderatorGeheimnis() {
+  const ausLink = link.get("moderator");
+  if (ausLink) {
+    if (geheimnisMerken(umfrage, ausLink)) history.replaceState(null, "", umfrageLink({ umfrage }));
+    return ausLink;
+  }
+  try {
+    return localStorage.getItem(`moderator-${umfrage}`);
+  } catch {
+    return null;
+  }
+}
+
+function geheimnisMerken(id, wert) {
+  try {
+    localStorage.setItem(`moderator-${id}`, wert);
+    return true;
+  } catch {
+    return false; // Browser erlaubt kein Speichern
+  }
+}
+
+async function kopieren(text, erfolg) {
+  kopiermeldung.textContent = "";
+  try {
+    await navigator.clipboard.writeText(text);
+    kopiermeldung.textContent = erfolg;
+  } catch {
+    kopiermeldung.textContent = "Kopieren hat nicht geklappt. Bitte erlaube der Seite den Zugriff auf die Zwischenablage.";
+  }
+}
 
 // Zufällige Kennung, damit jedes Gerät nur eine Stimme hat. Sie enthält nichts Persönliches.
 function geraeteKennung() {
@@ -58,19 +137,26 @@ function geraeteKennung() {
 }
 
 function verbinden() {
-  const neue = new WebSocket(SPEICHER);
+  const neue = new WebSocket(`${SPEICHER.replace("http", "ws")}/umfragen/${umfrage}`);
   verbindung = neue;
   neue.addEventListener("open", () => {
     lebtNoch = true;
-    senden(offen === null ? { geraet } : { geraet, antwort: offen });
+    senden({ geraet, antwort: offen ?? undefined, geheimnis: geheimnis ?? undefined });
   });
   neue.addEventListener("message", (ereignis) => {
     lebtNoch = true;
     if (ereignis.data !== "pong") uebernehmen(JSON.parse(ereignis.data));
   });
-  neue.addEventListener("close", () => {
-    if (verbindung === neue) verbindungVerloren();
+  neue.addEventListener("close", (ereignis) => {
+    if (verbindung !== neue) return;
+    if (ereignis.code === 4404) umfrageUnbekannt();
+    else verbindungVerloren();
   });
+}
+
+function umfrageUnbekannt() {
+  document.getElementById("umfrage").hidden = true;
+  document.getElementById("unbekannt").hidden = false;
 }
 
 function verbindungVerloren() {
@@ -104,6 +190,8 @@ function uebernehmen(stand) {
     gezaehlt = stand.eigene;
     if (offen === gezaehlt) offen = null;
   }
+  // Ob dieses Gerät dem Moderator gehört, entscheidet der Speicher.
+  if ("moderator" in stand) document.getElementById("moderation").hidden = !stand.moderator;
   anzeigen();
 }
 

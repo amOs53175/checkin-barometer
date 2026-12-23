@@ -3,16 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>Check-in-Barometer</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <h1>Check-in-Barometer</h1>
-    <p id="frage"></p>
-    <div id="antworten" role="group" aria-labelledby="frage"></div>
-    <p id="meldung" role="status"></p>
-    <p id="anzahl"></p>
+
+    <section id="start" hidden>
+      <p>Starte eine Umfrage und teile den Link mit deinem Team.</p>
+      <button type="button" id="starten" class="aktion">Umfrage starten</button>
+      <p id="startmeldung" role="status"></p>
+    </section>
+
+    <section id="moderation" aria-labelledby="moderation-titel" hidden>
+      <h2 id="moderation-titel">Moderator-Ansicht</h2>
+      <label for="teilnehmer-link">Teilnehmer-Link für den Meeting-Chat</label>
+      <input id="teilnehmer-link" type="text" readonly>
+      <button type="button" id="link-kopieren" class="aktion">Link kopieren</button>
+      <button type="button" id="moderator-link-kopieren">Moderator-Link kopieren</button>
+      <p class="hinweis">Mit dem Moderator-Link moderierst du auf einem anderen Gerät weiter. Teile ihn nicht im Chat.</p>
+      <p id="kopiermeldung" role="status"></p>
+    </section>
+
+    <section id="umfrage" hidden>
+      <p id="frage"></p>
+      <div id="antworten" role="group" aria-labelledby="frage"></div>
+      <p id="meldung" role="status"></p>
+      <p id="anzahl"></p>
+    </section>
+
+    <section id="unbekannt" hidden>
+      <p>Diese Umfrage gibt es nicht. Bitte prüfe den Link.</p>
+      <p><a href="./">Zur Startseite</a></p>
+    </section>
+
     <noscript><p>Bitte JavaScript aktivieren, um das Check-in-Barometer zu nutzen.</p></noscript>
   </main>
   <script src="app.js"></script>
