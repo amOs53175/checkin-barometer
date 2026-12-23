@@ -1,0 +1,19 @@
+// Einstellungen für den gemeinsamen Speicher bei Cloudflare (siehe docs/speicher-optionen.md).
+// Lokal testen: npx wrangler dev --var ERLAUBTE_SEITE:http://localhost:8080 --var LOKALER_TEST:ja
+// und in einem zweiten Fenster: python3 -m http.server 8080, dann http://localhost:8080 öffnen.
+{
+  "name": "checkin-barometer",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    // Nur diese Webseite darf den Speicher benutzen.
+    "ERLAUBTE_SEITE": "https://amos53175.github.io"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "UMFRAGEN", "class_name": "Umfrage" }]
+  },
+  "exports": {
+    "Umfrage": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

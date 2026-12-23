@@ -58,3 +58,8 @@ button:focus-visible {
   outline: 3px solid #f59e0b;
   outline-offset: 2px;
 }
+
+#meldung {
+  min-height: 1.4em;
+  font-weight: 600;
+}
