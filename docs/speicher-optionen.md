@@ -1,0 +1,1 @@
+pbcopy < "/Users/nunopaistarent/Library/Application Support/Claude/scratch-workspaces/f7159bc3-0601-47fd-9bd0-8a72423eb01c/13e89d71-7deb-400e-baa1-6f1791fb6759/scratch-2026-12-23-594f59/checkin-barometer/docs/speicher-optionen.md"
